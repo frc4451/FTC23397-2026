@@ -2,8 +2,11 @@ package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
+import org.firstinspires.ftc.teamcode.subsystems.Shooter;
 
 /**
  * Driver-controlled mecanum TeleOp.
@@ -14,6 +17,12 @@ import org.firstinspires.ftc.teamcode.subsystems.MecanumDrive;
  *   Right bumper    - hold for slow/precision mode
  *   A               - toggle field-centric / robot-centric
  *   Back / Share    - reset heading (point robot away from driver first)
+ *
+ * Mechanisms (gamepad1 by default; change `operator` below to gamepad2 for a second driver):
+ *   Right trigger   - intake IN (hold)
+ *   Left trigger    - intake OUT / unjam (hold)
+ *   Y               - shooter on/off (controller buzzes when it reaches speed)
+ *   D-pad up/down   - shooter target speed +/- 100 RPM
  */
 @TeleOp(name = "Mecanum TeleOp", group = "Competition")
 public class MecanumTeleOp extends LinearOpMode {
@@ -25,6 +34,9 @@ public class MecanumTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
         MecanumDrive drive = new MecanumDrive(hardwareMap);
+        Shooter shooter = new Shooter(hardwareMap);
+        Intake intake = new Intake(hardwareMap);
+        boolean lastY = false, lastUp = false, lastDown = false, wasReady = false;
         boolean fieldCentric = true;
         boolean lastA = false;
 
@@ -49,6 +61,22 @@ public class MecanumTeleOp extends LinearOpMode {
 
             if (gamepad1.back) drive.resetHeading();
 
+            // ---- Mechanisms ----
+            Gamepad operator = gamepad1; // change to gamepad2 for a second driver
+
+            if (operator.y && !lastY) shooter.toggle();
+            lastY = operator.y;
+            if (operator.dpad_up && !lastUp) shooter.adjustTarget(100);
+            lastUp = operator.dpad_up;
+            if (operator.dpad_down && !lastDown) shooter.adjustTarget(-100);
+            lastDown = operator.dpad_down;
+
+            boolean ready = shooter.isReady();
+            if (ready && !wasReady) operator.rumble(200); // buzz once when up to speed
+            wasReady = ready;
+
+            intake.run(operator.right_trigger > 0.5, operator.left_trigger > 0.5);
+
             drive.setMaxPower(gamepad1.right_bumper ? SLOW_POWER : NORMAL_POWER);
 
             if (fieldCentric) {
@@ -61,9 +89,14 @@ public class MecanumTeleOp extends LinearOpMode {
             telemetry.addData("Speed", gamepad1.right_bumper ? "SLOW" : "normal");
             telemetry.addData("Heading (deg)", "%.1f", drive.getHeadingDegrees());
             telemetry.addData("Encoders", drive.wheelPositions());
+            telemetry.addData("Shooter", "%s  %.0f / %.0f RPM%s",
+                    shooter.isOn() ? "ON" : "off", shooter.getRpm(), shooter.getTargetRpm(),
+                    ready ? "  READY" : "");
             telemetry.update();
         }
         drive.stop();
+        shooter.off();
+        intake.stop();
     }
 
     private static double deadband(double v) {
