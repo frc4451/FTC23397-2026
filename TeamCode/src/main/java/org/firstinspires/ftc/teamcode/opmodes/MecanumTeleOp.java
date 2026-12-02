@@ -72,8 +72,8 @@ public class MecanumTeleOp extends LinearOpMode {
             if (operator.dpad_down && !lastDown) shooter.adjustTarget(-100);
             lastDown = operator.dpad_down;
 
-            if (operator.left_bumper && !lastKick) shooter.kick();
-            lastKick = operator.left_bumper;
+            if (operator.right_bumper && !lastKick) shooter.kick();
+            lastKick = operator.right_bumper;
             shooter.update(); // returns the kicker after a kick
 
             boolean ready = shooter.isReady();

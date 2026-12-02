@@ -17,7 +17,7 @@ public class Intake {
     /** Power when pulling game pieces in. */
     public static double IN_POWER = 1.0;
     /** Power when spitting out (unjamming). Slower is usually easier to control. */
-    public static double OUT_POWER = 0.6;
+    public static double OUT_POWER = 1.0;
     /** Flip this if "in" spins the rollers the wrong way. */
     public static DcMotorSimple.Direction DIRECTION = DcMotorSimple.Direction.FORWARD;
 

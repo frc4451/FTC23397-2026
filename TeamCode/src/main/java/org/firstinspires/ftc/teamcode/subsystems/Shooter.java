@@ -32,11 +32,11 @@ public class Shooter {
     // ---------------- Tune these for YOUR robot ----------------
 
     /** Motor-shaft speed to spin up to. Start here and tune with the D-pad in TeleOp. */
-    public static double TARGET_RPM = 3500;
+    public static double TARGET_RPM = 2250;
     /** Within this many RPM of target counts as "ready to shoot". */
-    public static double READY_TOLERANCE_RPM = 150;
+    public static double READY_TOLERANCE_RPM = 50;
     /** Smallest / largest target the D-pad can set. */
-    public static double MIN_RPM = 1000, MAX_RPM = 5500;
+    public static double MIN_RPM = 800, MAX_RPM = 3000;
     /** true = hold a speed with the encoder (recommended). false = plain power, no encoder needed. */
     public static boolean USE_VELOCITY = true;
     /** Power used when USE_VELOCITY is false. */
@@ -50,11 +50,12 @@ public class Shooter {
     /** Kicker servo position when out of the way (game piece can drop in front of it). */
     public static double KICKER_REST = 0.5;
     /** Kicker servo position that pushes the game piece into the flywheel. */
-    public static double KICKER_KICK = 0.75;
+    public static double KICKER_KICK = 20.0;
     /** Seconds to hold the kick before swinging back. Long enough for the servo to get there. */
-    public static double KICK_TIME_SEC = 0.35;
+    public static double KICK_TIME_SEC = 1.5;
+//    public static double KICK_TIME_SEC = 0.35;
     /** true = kick() does nothing unless the flywheel is up to speed (avoids jams). */
-    public static boolean KICK_ONLY_WHEN_READY = true;
+    public static boolean KICK_ONLY_WHEN_READY = false;
 
     // -----------------------------------------------------------
 
