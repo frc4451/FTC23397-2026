@@ -22,6 +22,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Shooter;
  *   Right trigger   - intake IN (hold)
  *   Left trigger    - intake OUT / unjam (hold)
  *   Y               - shooter on/off (controller buzzes when it reaches speed)
+ *   Left bumper     - kick one game piece into the shooter (only when shooter is READY)
  *   D-pad up/down   - shooter target speed +/- 100 RPM
  */
 @TeleOp(name = "Mecanum TeleOp", group = "Competition")
@@ -36,7 +37,7 @@ public class MecanumTeleOp extends LinearOpMode {
         MecanumDrive drive = new MecanumDrive(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
         Intake intake = new Intake(hardwareMap);
-        boolean lastY = false, lastUp = false, lastDown = false, wasReady = false;
+        boolean lastY = false, lastUp = false, lastDown = false, wasReady = false, lastKick = false;
         boolean fieldCentric = true;
         boolean lastA = false;
 
@@ -71,6 +72,10 @@ public class MecanumTeleOp extends LinearOpMode {
             if (operator.dpad_down && !lastDown) shooter.adjustTarget(-100);
             lastDown = operator.dpad_down;
 
+            if (operator.left_bumper && !lastKick) shooter.kick();
+            lastKick = operator.left_bumper;
+            shooter.update(); // returns the kicker after a kick
+
             boolean ready = shooter.isReady();
             if (ready && !wasReady) operator.rumble(200); // buzz once when up to speed
             wasReady = ready;
@@ -92,6 +97,7 @@ public class MecanumTeleOp extends LinearOpMode {
             telemetry.addData("Shooter", "%s  %.0f / %.0f RPM%s",
                     shooter.isOn() ? "ON" : "off", shooter.getRpm(), shooter.getTargetRpm(),
                     ready ? "  READY" : "");
+            telemetry.addData("Kicker", shooter.isKicking() ? "KICK" : "rest");
             telemetry.update();
         }
         drive.stop();

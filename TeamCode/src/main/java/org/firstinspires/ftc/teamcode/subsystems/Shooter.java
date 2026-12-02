@@ -4,15 +4,24 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 /**
- * Flywheel shooter on a REV HD Hex motor.
+ * Flywheel shooter on a REV HD Hex motor, fed by a kicker on a REV Smart Robot Servo.
  *
- * Hardware configuration name: "shooter"
- *   Motor type: match your HD Hex (e.g. "REV Robotics UltraPlanetary HD Hex Motor").
- *   Plug the motor's ENCODER cable into the encoder port with the SAME number as its motor port,
- *   or velocity control won't work (set USE_VELOCITY = false to run on plain power instead).
+ * Hardware configuration names:
+ *   "shooter" - Motor. Type: match your HD Hex (e.g. "REV Robotics UltraPlanetary HD Hex Motor").
+ *               Plug the motor's ENCODER cable into the encoder port with the SAME number as its
+ *               motor port, or velocity control won't work (set USE_VELOCITY = false to run on
+ *               plain power instead).
+ *   "kicker"  - Servo port. Type: "Servo". The Smart Robot Servo must be in its default
+ *               (angular) mode, not continuous mode.
+ *
+ * Kicker: kick() swings the servo to KICKER_KICK, then update() returns it to KICKER_REST after
+ * KICK_TIME_SEC. Call update() every loop. Servo positions run 0.0-1.0 across the servo's
+ * ~270 degree range, so 0.1 is roughly 27 degrees.
  *
  * Speeds are MOTOR-SHAFT RPM. The HD Hex encoder counts 28 ticks per motor revolution no matter
  * which gearbox is on it. Bare HD Hex free speed is about 6000 RPM, so targets above roughly
@@ -38,10 +47,22 @@ public class Shooter {
     /** HD Hex encoder ticks per motor-shaft revolution. Don't change. */
     public static final double TICKS_PER_MOTOR_REV = 28.0;
 
+    /** Kicker servo position when out of the way (game piece can drop in front of it). */
+    public static double KICKER_REST = 0.5;
+    /** Kicker servo position that pushes the game piece into the flywheel. */
+    public static double KICKER_KICK = 0.75;
+    /** Seconds to hold the kick before swinging back. Long enough for the servo to get there. */
+    public static double KICK_TIME_SEC = 0.35;
+    /** true = kick() does nothing unless the flywheel is up to speed (avoids jams). */
+    public static boolean KICK_ONLY_WHEN_READY = true;
+
     // -----------------------------------------------------------
 
     private final DcMotorEx motor;
+    private final Servo kicker;
+    private final ElapsedTime kickTimer = new ElapsedTime();
     private boolean on = false;
+    private boolean kicking = false;
 
     public Shooter(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, "shooter");
@@ -51,11 +72,43 @@ public class Shooter {
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(USE_VELOCITY ? DcMotor.RunMode.RUN_USING_ENCODER
                                    : DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        kicker = hardwareMap.get(Servo.class, "kicker");
+        kicker.setPosition(KICKER_REST); // note: the servo moves here, at INIT
     }
 
+    // ---------------- Kicker ----------------
+
+    /** Push one game piece into the flywheel. Returns false if the kick was skipped. */
+    public boolean kick() {
+        if (kicking) return false;
+        if (KICK_ONLY_WHEN_READY && !isReady()) return false;
+        kicker.setPosition(KICKER_KICK);
+        kickTimer.reset();
+        kicking = true;
+        return true;
+    }
+
+    public boolean isKicking() { return kicking; }
+
+    /** Call every loop: brings the kicker back after a kick. */
+    public void update() {
+        if (kicking && kickTimer.seconds() >= KICK_TIME_SEC) {
+            kicker.setPosition(KICKER_REST);
+            kicking = false;
+        }
+    }
+
+    // ---------------- Flywheel ----------------
+
     public void on()  { on = true;  apply(); }
-    public void off() { on = false; apply(); }
-    public void toggle() { on = !on; apply(); }
+    public void off() {
+        on = false;
+        apply();
+        kicker.setPosition(KICKER_REST);
+        kicking = false;
+    }
+    public void toggle() { if (on) off(); else on(); }
     public boolean isOn() { return on; }
 
     /** Nudge the target speed (e.g. +100 / -100 from the D-pad). */
