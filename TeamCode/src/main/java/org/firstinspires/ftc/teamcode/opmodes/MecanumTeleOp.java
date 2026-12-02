@@ -63,7 +63,7 @@ public class MecanumTeleOp extends LinearOpMode {
             if (gamepad1.back) drive.resetHeading();
 
             // ---- Mechanisms ----
-            Gamepad operator = gamepad1; // change to gamepad2 for a second driver
+            Gamepad operator = gamepad2; // change to gamepad2 for a second driver
 
             if (operator.y && !lastY) shooter.toggle();
             lastY = operator.y;
