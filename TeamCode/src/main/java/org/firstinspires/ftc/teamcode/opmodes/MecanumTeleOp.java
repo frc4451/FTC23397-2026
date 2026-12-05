@@ -80,7 +80,7 @@ public class MecanumTeleOp extends LinearOpMode {
             if (ready && !wasReady) operator.rumble(200); // buzz once when up to speed
             wasReady = ready;
 
-            intake.run(operator.right_trigger > 0.5, operator.left_trigger > 0.5);
+            intake.run(gamepad1.right_trigger > 0.5, gamepad1.left_trigger > 0.5);
 
             drive.setMaxPower(gamepad1.right_bumper ? SLOW_POWER : NORMAL_POWER);
 
