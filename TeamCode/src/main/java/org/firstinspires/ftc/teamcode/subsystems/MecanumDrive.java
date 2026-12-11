@@ -65,9 +65,9 @@ public class MecanumDrive {
 
         // Most drivetrains need the left side reversed. If the robot spins when you
         // push forward, or a wheel runs backwards, fix it HERE (use MotorDirectionTest).
-        frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-        backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-        frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontLeft.setDirection(DcMotorSimple.Direction.FORWARD);
+        backLeft.setDirection(DcMotorSimple.Direction.FORWARD);
+        frontRight.setDirection(DcMotorSimple.Direction.FORWARD);
         backRight.setDirection(DcMotorSimple.Direction.REVERSE);
 
         for (DcMotorEx m : motors) {
